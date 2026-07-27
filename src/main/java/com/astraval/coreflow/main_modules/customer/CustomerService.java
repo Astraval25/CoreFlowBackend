@@ -103,7 +103,12 @@ public class CustomerService {
 
             // Check if phone matches an existing user's company — create PENDING connection request
             Companies matchedCompany = null;
-            if (phoneKey != null) {
+            boolean skipConnectionRequest = Boolean.TRUE.equals(request.getSkipConnectionRequest());
+            if (!skipConnectionRequest && request.getRequestedConnectionCompanyId() != null) {
+                matchedCompany = companyRepository.findById(request.getRequestedConnectionCompanyId())
+                        .filter(linkedCompany -> !linkedCompany.getCompanyId().equals(companyId))
+                        .orElseThrow(() -> new RuntimeException("Selected company cannot be linked"));
+            } else if (!skipConnectionRequest && phoneKey != null) {
                 matchedCompany = userRepository.findActiveUserByPhoneKey(phoneKey)
                         .map(User::getDefaultCompany)
                         .filter(linkedCompany -> linkedCompany != null

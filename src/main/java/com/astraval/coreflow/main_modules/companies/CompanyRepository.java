@@ -36,4 +36,26 @@ public interface CompanyRepository extends JpaRepository<Companies, Long> {
            ORDER BY c.companyName
            """)
     List<Companies> findMarketplaceCompanies();
+
+    @Query("""
+           SELECT c
+           FROM Companies c
+           WHERE c.isActive = true
+             AND (:excludeCompanyId IS NULL OR c.companyId <> :excludeCompanyId)
+             AND (
+               LOWER(c.companyName) LIKE LOWER(CONCAT('%', :query, '%'))
+               OR LOWER(COALESCE(c.shortName, '')) LIKE LOWER(CONCAT('%', :query, '%'))
+               OR RIGHT(REGEXP_REPLACE(COALESCE(c.contactPhone, ''), '[^0-9]', '', 'g'), 10) = :phoneKey
+             )
+           ORDER BY
+             CASE
+               WHEN :phoneKey IS NOT NULL AND RIGHT(REGEXP_REPLACE(COALESCE(c.contactPhone, ''), '[^0-9]', '', 'g'), 10) = :phoneKey THEN 0
+               ELSE 1
+             END,
+             c.companyName
+           """)
+    List<Companies> searchConnectionCandidates(
+            @Param("query") String query,
+            @Param("phoneKey") String phoneKey,
+            @Param("excludeCompanyId") Long excludeCompanyId);
 }

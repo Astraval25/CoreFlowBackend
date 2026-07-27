@@ -29,6 +29,10 @@ public class CreateUpdateCustomerDto {
   private String gst;
 
   private Double dueAmount;
+
+  private Long requestedConnectionCompanyId;
+
+  private Boolean skipConnectionRequest;
   
   private boolean sameAsBillingAddress;
   
