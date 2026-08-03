@@ -72,7 +72,7 @@ public class SalaryController {
     @GetMapping("/periods")
     public ApiResponse<List<SalaryPeriodSummaryDto>> getSalaryPeriods(
             @PathVariable Long companyId,
-            @RequestParam String period) {
+            @RequestParam(required = false) String period) {
         try {
             List<SalaryPeriodSummaryDto> list = salaryService.getSalaryPeriods(companyId, period);
             return ApiResponseFactory.accepted(list, "Salary periods retrieved successfully");

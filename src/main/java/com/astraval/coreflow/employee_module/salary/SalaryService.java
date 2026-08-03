@@ -298,13 +298,23 @@ public class SalaryService {
     }
 
     public List<SalaryPeriodSummaryDto> getSalaryPeriods(Long companyId, String period) {
-        return salaryPeriodRepository.findByCompanyCompanyIdAndPeriodOrderByEmployeeEmployeeName(companyId, period)
+        List<EmployeeSalaryPeriod> periods = period == null || period.isBlank()
+                ? salaryPeriodRepository.findByCompanyCompanyIdOrderByFromDateDesc(companyId)
+                : salaryPeriodRepository.findByCompanyCompanyIdAndPeriodOrderByEmployeeEmployeeName(companyId, period);
+
+        return periods
                 .stream().map(this::toSummaryDto).toList();
     }
 
     public List<SalaryPeriodSummaryDto> getSalaryPeriods(Long companyId, Long employeeId, String period) {
-        return salaryPeriodRepository
-                .findByCompanyCompanyIdAndEmployeeEmployeeIdAndPeriodOrderByFromDateDesc(companyId, employeeId, period)
+        List<EmployeeSalaryPeriod> periods = period == null || period.isBlank()
+                ? salaryPeriodRepository
+                        .findByCompanyCompanyIdAndEmployeeEmployeeIdOrderByFromDateDesc(companyId, employeeId)
+                : salaryPeriodRepository
+                        .findByCompanyCompanyIdAndEmployeeEmployeeIdAndPeriodOrderByFromDateDesc(
+                                companyId, employeeId, period);
+
+        return periods
                 .stream()
                 .map(this::toSummaryDto)
                 .toList();

@@ -78,9 +78,6 @@ public class EmployeePortalController {
                 }
                 mine = salaryService.getSalaryPeriods(ids[1], ids[0], from, to);
             } else {
-                if (period == null || period.isBlank()) {
-                    throw new RuntimeException("Either from/to or period is required");
-                }
                 mine = salaryService.getSalaryPeriods(ids[1], ids[0], period);
             }
             return ApiResponseFactory.accepted(mine, "Salary periods retrieved successfully");

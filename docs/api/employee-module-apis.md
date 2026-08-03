@@ -1031,11 +1031,12 @@ Content-Type: application/json
 ```
 
 ### 29. Get Salary Periods
-- API: `GET /api/companies/{companyId}/modemp/salary/periods?period={YYYYMM}`
+- API: `GET /api/companies/{companyId}/modemp/salary/periods`
+- `period={YYYYMM}` is optional. Omit it to return all calculated salary periods.
 - Request example:
 
 ```http
-GET /api/companies/1/modemp/salary/periods?period=202604
+GET /api/companies/1/modemp/salary/periods
 ```
 
 - Response example:
@@ -1340,12 +1341,13 @@ Authorization: Bearer <employee-jwt>
 ```
 
 ### 38. Get My Salary Periods
-- API: `GET /api/emp/salary/periods?from={YYYY-MM-DD}&to={YYYY-MM-DD}`
-- Either `from`/`to` (preferred) or legacy `period={YYYYMM}` is accepted.
+- API: `GET /api/emp/salary/periods`
+- Omit query parameters to return all calculated salary periods. Optional filters are
+  `from={YYYY-MM-DD}&to={YYYY-MM-DD}` or `period={YYYYMM}`.
 - Request example:
 
 ```http
-GET /api/emp/salary/periods?from=2026-04-01&to=2026-04-30
+GET /api/emp/salary/periods
 Authorization: Bearer <employee-jwt>
 ```
 

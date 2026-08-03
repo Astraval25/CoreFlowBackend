@@ -12,8 +12,13 @@ import java.util.Optional;
 @Repository
 public interface EmployeeSalaryPeriodRepository extends JpaRepository<EmployeeSalaryPeriod, Long> {
 
+    List<EmployeeSalaryPeriod> findByCompanyCompanyIdOrderByFromDateDesc(Long companyId);
+
     List<EmployeeSalaryPeriod> findByCompanyCompanyIdAndPeriodOrderByEmployeeEmployeeName(
             Long companyId, String period);
+
+    List<EmployeeSalaryPeriod> findByCompanyCompanyIdAndEmployeeEmployeeIdOrderByFromDateDesc(
+            Long companyId, Long employeeId);
 
     List<EmployeeSalaryPeriod> findByCompanyCompanyIdAndEmployeeEmployeeIdAndPeriodOrderByFromDateDesc(
             Long companyId, Long employeeId, String period);
