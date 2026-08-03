@@ -340,6 +340,21 @@ public class SalaryService {
         return toDetailDto(sp);
     }
 
+    @Transactional
+    public void deleteSalaryPeriod(Long companyId, Long salaryPeriodId) {
+        EmployeeSalaryPeriod salaryPeriod = salaryPeriodRepository
+                .findBySalaryPeriodIdAndCompanyCompanyId(salaryPeriodId, companyId)
+                .orElseThrow(() -> new RuntimeException(
+                        "Salary period not found with ID: " + salaryPeriodId));
+
+        if (salaryPeriod.getStatus() != SalaryPeriodStatus.DRAFT) {
+            throw new RuntimeException("Only DRAFT salary periods can be deleted");
+        }
+
+        salaryLineRepository.deleteBySalaryPeriodSalaryPeriodId(salaryPeriodId);
+        salaryPeriodRepository.delete(salaryPeriod);
+    }
+
     private SalaryPeriodDetailDto toDetailDto(EmployeeSalaryPeriod sp) {
         SalaryPeriodDetailDto dto = new SalaryPeriodDetailDto();
         dto.setSalaryPeriodId(sp.getSalaryPeriodId());

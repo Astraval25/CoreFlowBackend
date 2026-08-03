@@ -93,6 +93,18 @@ public class SalaryController {
         }
     }
 
+    @DeleteMapping("/periods/{salaryPeriodId}")
+    public ApiResponse<Void> deleteSalaryPeriod(
+            @PathVariable Long companyId,
+            @PathVariable Long salaryPeriodId) {
+        try {
+            salaryService.deleteSalaryPeriod(companyId, salaryPeriodId);
+            return ApiResponseFactory.deleted("Draft salary period deleted successfully");
+        } catch (RuntimeException e) {
+            return ApiResponseFactory.error(e.getMessage(), 406);
+        }
+    }
+
     @GetMapping("/report")
     public ApiResponse<SalaryReportDto> getSalaryReport(
             @PathVariable Long companyId,

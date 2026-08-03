@@ -1130,6 +1130,15 @@ GET /api/companies/1/modemp/salary/periods/901
 }
 ```
 
+### 30A. Delete Draft Salary Period
+- API: `DELETE /api/companies/{companyId}/modemp/salary/periods/{salaryPeriodId}`
+- Only salary periods with status `DRAFT` can be deleted. Salary lines belonging
+  to the period are deleted with it.
+
+```http
+DELETE /api/companies/1/modemp/salary/periods/901
+```
+
 ### 31. Approve Salary Period
 - API: `PATCH /api/companies/{companyId}/modemp/salary/periods/{salaryPeriodId}/approve`
 - Request example:
