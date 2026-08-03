@@ -99,6 +99,34 @@ public class CompanyService {
                 company.getIsActive());
     }
 
+    public List<CompanySummaryDto> searchConnectionCandidates(String query, Long excludeCompanyId) {
+        String normalizedQuery = query == null ? "" : query.trim();
+        String phoneKey = toLast10PhoneKey(normalizedQuery);
+        if (normalizedQuery.length() < 2 && phoneKey == null) {
+            return List.of();
+        }
+
+        return companyRepository
+                .searchConnectionCandidates(normalizedQuery, phoneKey, excludeCompanyId)
+                .stream()
+                .limit(8)
+                .map(company -> new CompanySummaryDto(
+                        company.getCompanyId(),
+                        company.getCompanyName(),
+                        company.getIndustry(),
+                        company.getShortName(),
+                        company.getIsActive(),
+                        company.getFsId()))
+                .toList();
+    }
+
+    private String toLast10PhoneKey(String value) {
+        if (value == null) return null;
+        String digits = value.replaceAll("\\D", "");
+        if (digits.length() < 10) return null;
+        return digits.substring(digits.length() - 10);
+    }
+
     @Transactional
     public Long createCompany(CreateUpdateCompanyDto request) {
         String currentUserId = securityUtil.getCurrentSub();

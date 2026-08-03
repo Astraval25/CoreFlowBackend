@@ -75,6 +75,18 @@ public class CompanyController {
         }
     }
 
+    @GetMapping("/connection-candidates")
+    public ApiResponse<List<CompanySummaryDto>> searchConnectionCandidates(
+            @RequestParam String query,
+            @RequestParam(required = false) Long excludeCompanyId) {
+        try {
+            List<CompanySummaryDto> companies = companyService.searchConnectionCandidates(query, excludeCompanyId);
+            return ApiResponseFactory.accepted(companies, "Connection candidates retrieved successfully");
+        } catch (RuntimeException e) {
+            return ApiResponseFactory.error(e.getMessage(), 406);
+        }
+    }
+
     // Create new company
     @PostMapping
     public ApiResponse<Map<String, Long>> createCompany(@Valid @RequestBody CreateUpdateCompanyDto request) {
