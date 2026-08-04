@@ -37,23 +37,24 @@ public interface CompanyRepository extends JpaRepository<Companies, Long> {
            """)
     List<Companies> findMarketplaceCompanies();
 
-    @Query("""
-           SELECT c
-           FROM Companies c
-           WHERE c.isActive = true
-             AND (:excludeCompanyId IS NULL OR c.companyId <> :excludeCompanyId)
+    @Query(value = """
+           SELECT c.*
+           FROM companies c
+           WHERE c.is_active = true
+             AND (CAST(:excludeCompanyId AS BIGINT) IS NULL OR c.company_id <> :excludeCompanyId)
              AND (
-               LOWER(c.companyName) LIKE LOWER(CONCAT('%', :query, '%'))
-               OR LOWER(COALESCE(c.shortName, '')) LIKE LOWER(CONCAT('%', :query, '%'))
-               OR RIGHT(REGEXP_REPLACE(COALESCE(c.contactPhone, ''), '[^0-9]', '', 'g'), 10) = :phoneKey
+               LOWER(c.company_name) LIKE LOWER(CONCAT('%', :query, '%'))
+               OR LOWER(COALESCE(c.short_name, '')) LIKE LOWER(CONCAT('%', :query, '%'))
+               OR RIGHT(REGEXP_REPLACE(COALESCE(c.contact_phone, ''), '[^0-9]', '', 'g'), 10) = :phoneKey
              )
            ORDER BY
              CASE
-               WHEN :phoneKey IS NOT NULL AND RIGHT(REGEXP_REPLACE(COALESCE(c.contactPhone, ''), '[^0-9]', '', 'g'), 10) = :phoneKey THEN 0
+               WHEN CAST(:phoneKey AS TEXT) IS NOT NULL
+                 AND RIGHT(REGEXP_REPLACE(COALESCE(c.contact_phone, ''), '[^0-9]', '', 'g'), 10) = :phoneKey THEN 0
                ELSE 1
              END,
-             c.companyName
-           """)
+             c.company_name
+           """, nativeQuery = true)
     List<Companies> searchConnectionCandidates(
             @Param("query") String query,
             @Param("phoneKey") String phoneKey,

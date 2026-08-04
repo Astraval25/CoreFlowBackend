@@ -5,19 +5,8 @@ import java.util.List;
 public final class ExpenseAccountTypes {
 
     public static final List<String> ALLOWED_TYPES = List.of(
-            "Asset",
-            "Other Asset",
-            "Other Current Asset",
-            "Fixed Asset",
-            "Intangible Asset",
-            "Non Current Asset",
-            "Liability",
-            "Other Current Liability",
-            "Non Current Liability",
-            "Other Liability",
             "Expense",
-            "Cost Of Goods Sold",
-            "Other Expense");
+            "Savings");
 
     private ExpenseAccountTypes() {
     }

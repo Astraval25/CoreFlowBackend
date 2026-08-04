@@ -1195,4 +1195,272 @@ public class AnalyticsRepository {
         q.setParameter("statuses", statuses == null || statuses.isEmpty() ? List.of("DUMMY_STATUS") : statuses);
         return q.getResultList();
     }
+
+    // ========================
+    // Operational reports
+    // ========================
+
+    public List<Object[]> customerItemSalesReport(
+            Long companyId,
+            LocalDateTime startDate,
+            LocalDateTime endDate,
+            Long customerId,
+            Long itemId) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT c.customer_id, c.display_name, i.item_id, i.item_name,
+                       COALESCE(SUM(oid.quantity), 0) AS total_quantity,
+                       COALESCE(SUM(oid.item_total), 0) AS total_amount,
+                       COUNT(DISTINCT od.order_id) AS order_count
+                FROM order_item_details oid
+                JOIN items i ON i.item_id = oid.item_id
+                JOIN order_details od ON od.order_id = oid.order_id
+                JOIN customers c ON c.customer_id = od.customer
+                WHERE c.comp_id = :companyId
+                  AND od.is_active = true
+                  AND od.order_status NOT IN ('QUOTATION','QUOTATION_VIEWED','QUOTATION_ACCEPTED','QUOTATION_DECLINED','ORDER_CANCELLED')
+                  AND od.order_date BETWEEN :startDate AND :endDate
+                """);
+        if (customerId != null) sql.append(" AND c.customer_id = :customerId");
+        if (itemId != null) sql.append(" AND i.item_id = :itemId");
+        sql.append(" GROUP BY c.customer_id, c.display_name, i.item_id, i.item_name");
+        sql.append(" ORDER BY c.display_name, total_amount DESC");
+
+        Query q = em.createNativeQuery(sql.toString());
+        q.setParameter("companyId", companyId);
+        q.setParameter("startDate", startDate);
+        q.setParameter("endDate", endDate);
+        if (customerId != null) q.setParameter("customerId", customerId);
+        if (itemId != null) q.setParameter("itemId", itemId);
+        return q.getResultList();
+    }
+
+    public List<Object[]> vendorItemPurchaseReport(
+            Long companyId,
+            LocalDateTime startDate,
+            LocalDateTime endDate,
+            Long vendorId,
+            Long itemId) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT v.vendor_id, v.display_name, i.item_id, i.item_name,
+                       COALESCE(SUM(oid.quantity), 0) AS total_quantity,
+                       COALESCE(SUM(oid.item_total), 0) AS total_amount,
+                       COUNT(DISTINCT od.order_id) AS order_count
+                FROM order_item_details oid
+                JOIN items i ON i.item_id = oid.item_id
+                JOIN order_details od ON od.order_id = oid.order_id
+                JOIN vendors v ON v.vendor_id = od.vendor
+                WHERE v.comp_id = :companyId
+                  AND od.is_active = true
+                  AND od.order_status NOT IN ('QUOTATION','QUOTATION_VIEWED','QUOTATION_ACCEPTED','QUOTATION_DECLINED','ORDER_CANCELLED')
+                  AND od.order_date BETWEEN :startDate AND :endDate
+                """);
+        if (vendorId != null) sql.append(" AND v.vendor_id = :vendorId");
+        if (itemId != null) sql.append(" AND i.item_id = :itemId");
+        sql.append(" GROUP BY v.vendor_id, v.display_name, i.item_id, i.item_name");
+        sql.append(" ORDER BY v.display_name, total_amount DESC");
+
+        Query q = em.createNativeQuery(sql.toString());
+        q.setParameter("companyId", companyId);
+        q.setParameter("startDate", startDate);
+        q.setParameter("endDate", endDate);
+        if (vendorId != null) q.setParameter("vendorId", vendorId);
+        if (itemId != null) q.setParameter("itemId", itemId);
+        return q.getResultList();
+    }
+
+    public List<Object[]> salaryReport(
+            Long companyId,
+            LocalDateTime startDate,
+            LocalDateTime endDate,
+            Long employeeId,
+            String status) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT sp.salary_period_id, e.employee_id, e.employee_code, e.employee_name,
+                       sp.period, TO_CHAR(sp.from_date, 'YYYY-MM-DD'), TO_CHAR(sp.to_date, 'YYYY-MM-DD'),
+                       sp.salary_type, COALESCE(sp.gross_amount, 0),
+                       COALESCE(sp.lop_deduction, 0) + COALESCE(sp.other_deductions, 0) AS deduction_amount,
+                       COALESCE(sp.net_amount, 0),
+                       COALESCE((
+                           SELECT SUM(ex.amount)
+                           FROM expenses ex
+                           WHERE ex.salary_period_id = sp.salary_period_id AND ex.is_active = true
+                       ), 0) + COALESCE((
+                           SELECT ex2.amount
+                           FROM expenses ex2
+                           WHERE ex2.expense_id = sp.expense_id
+                             AND ex2.is_active = true
+                             AND ex2.salary_period_id IS DISTINCT FROM sp.salary_period_id
+                       ), 0) AS paid_amount,
+                       COALESCE(sp.net_amount, 0) - (
+                           COALESCE((
+                               SELECT SUM(ex.amount)
+                               FROM expenses ex
+                               WHERE ex.salary_period_id = sp.salary_period_id AND ex.is_active = true
+                           ), 0) + COALESCE((
+                               SELECT ex2.amount
+                               FROM expenses ex2
+                               WHERE ex2.expense_id = sp.expense_id
+                                 AND ex2.is_active = true
+                                 AND ex2.salary_period_id IS DISTINCT FROM sp.salary_period_id
+                           ), 0)
+                       ) AS balance_amount,
+                       sp.status
+                FROM modemp.employee_salary_periods sp
+                JOIN modemp.employees e ON e.employee_id = sp.employee_id
+                WHERE sp.company_id = :companyId
+                  AND sp.from_date <= CAST(:endDate AS date)
+                  AND sp.to_date >= CAST(:startDate AS date)
+                """);
+        if (employeeId != null) sql.append(" AND e.employee_id = :employeeId");
+        if (status != null && !status.isBlank()) sql.append(" AND UPPER(sp.status) = :status");
+        sql.append(" ORDER BY sp.from_date DESC, e.employee_name");
+
+        Query q = em.createNativeQuery(sql.toString());
+        q.setParameter("companyId", companyId);
+        q.setParameter("startDate", startDate);
+        q.setParameter("endDate", endDate);
+        if (employeeId != null) q.setParameter("employeeId", employeeId);
+        if (status != null && !status.isBlank()) q.setParameter("status", status.trim().toUpperCase());
+        return q.getResultList();
+    }
+
+    public List<Object[]> leaveReport(
+            Long companyId,
+            LocalDateTime startDate,
+            LocalDateTime endDate,
+            Long employeeId,
+            String status) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT e.employee_id, e.employee_code, e.employee_name,
+                       l.leave_category, l.leave_type, l.status,
+                       COUNT(*) AS leave_count,
+                       SUM(CASE WHEN l.leave_type = 'HALF_DAY' THEN 0.5 ELSE 1.0 END) AS leave_days
+                FROM modemp.employee_leave_logs l
+                JOIN modemp.employees e ON e.employee_id = l.employee_id
+                WHERE l.company_id = :companyId
+                  AND l.leave_date BETWEEN CAST(:startDate AS date) AND CAST(:endDate AS date)
+                """);
+        if (employeeId != null) sql.append(" AND e.employee_id = :employeeId");
+        if (status != null && !status.isBlank()) sql.append(" AND UPPER(l.status) = :status");
+        sql.append(" GROUP BY e.employee_id, e.employee_code, e.employee_name, l.leave_category, l.leave_type, l.status");
+        sql.append(" ORDER BY e.employee_name, l.leave_category, l.status");
+
+        Query q = em.createNativeQuery(sql.toString());
+        q.setParameter("companyId", companyId);
+        q.setParameter("startDate", startDate);
+        q.setParameter("endDate", endDate);
+        if (employeeId != null) q.setParameter("employeeId", employeeId);
+        if (status != null && !status.isBlank()) q.setParameter("status", status.trim().toUpperCase());
+        return q.getResultList();
+    }
+
+    public List<Object[]> workItemReport(
+            Long companyId,
+            LocalDateTime startDate,
+            LocalDateTime endDate,
+            Long employeeId,
+            Long workDefinitionId,
+            String status) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT wd.work_def_id, wd.work_code, wd.work_name, wd.unit,
+                       COUNT(w.log_id) AS log_count,
+                       COALESCE(SUM(w.quantity), 0) AS total_quantity,
+                       COALESCE(SUM(w.amount_earned), 0) AS total_amount,
+                       COUNT(DISTINCT w.employee_id) AS employee_count
+                FROM modemp.employee_work_logs w
+                JOIN modemp.work_definitions wd ON wd.work_def_id = w.work_def_id
+                WHERE w.company_id = :companyId
+                  AND w.log_date BETWEEN CAST(:startDate AS date) AND CAST(:endDate AS date)
+                """);
+        if (employeeId != null) sql.append(" AND w.employee_id = :employeeId");
+        if (workDefinitionId != null) sql.append(" AND wd.work_def_id = :workDefinitionId");
+        if (status != null && !status.isBlank()) sql.append(" AND UPPER(w.status) = :status");
+        sql.append(" GROUP BY wd.work_def_id, wd.work_code, wd.work_name, wd.unit");
+        sql.append(" ORDER BY total_amount DESC, wd.work_name");
+
+        Query q = em.createNativeQuery(sql.toString());
+        q.setParameter("companyId", companyId);
+        q.setParameter("startDate", startDate);
+        q.setParameter("endDate", endDate);
+        if (employeeId != null) q.setParameter("employeeId", employeeId);
+        if (workDefinitionId != null) q.setParameter("workDefinitionId", workDefinitionId);
+        if (status != null && !status.isBlank()) q.setParameter("status", status.trim().toUpperCase());
+        return q.getResultList();
+    }
+
+    public List<Object[]> workLogReport(
+            Long companyId,
+            LocalDateTime startDate,
+            LocalDateTime endDate,
+            Long employeeId,
+            Long workDefinitionId,
+            String status) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT w.log_id, TO_CHAR(w.log_date, 'YYYY-MM-DD'),
+                       e.employee_id, e.employee_code, e.employee_name,
+                       wd.work_def_id, wd.work_code, wd.work_name, w.unit,
+                       w.quantity, w.rate_snapshot, w.amount_earned, w.status
+                FROM modemp.employee_work_logs w
+                JOIN modemp.employees e ON e.employee_id = w.employee_id
+                JOIN modemp.work_definitions wd ON wd.work_def_id = w.work_def_id
+                WHERE w.company_id = :companyId
+                  AND w.log_date BETWEEN CAST(:startDate AS date) AND CAST(:endDate AS date)
+                """);
+        if (employeeId != null) sql.append(" AND w.employee_id = :employeeId");
+        if (workDefinitionId != null) sql.append(" AND wd.work_def_id = :workDefinitionId");
+        if (status != null && !status.isBlank()) sql.append(" AND UPPER(w.status) = :status");
+        sql.append(" ORDER BY w.log_date DESC, e.employee_name, wd.work_name");
+
+        Query q = em.createNativeQuery(sql.toString());
+        q.setParameter("companyId", companyId);
+        q.setParameter("startDate", startDate);
+        q.setParameter("endDate", endDate);
+        if (employeeId != null) q.setParameter("employeeId", employeeId);
+        if (workDefinitionId != null) q.setParameter("workDefinitionId", workDefinitionId);
+        if (status != null && !status.isBlank()) q.setParameter("status", status.trim().toUpperCase());
+        return q.getResultList();
+    }
+
+    public List<Object[]> expenseReport(
+            Long companyId,
+            LocalDateTime startDate,
+            LocalDateTime endDate,
+            Long customerId,
+            Long vendorId,
+            Long accountId,
+            String accountType) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT ex.expense_id, TO_CHAR(ex.expense_date, 'YYYY-MM-DD'),
+                       ea.expense_account_id, ea.account_name, ea.account_type,
+                       CASE WHEN ex.customer_id IS NOT NULL THEN 'Customer'
+                            WHEN ex.vendor_id IS NOT NULL THEN 'Vendor' ELSE 'General' END AS party_type,
+                       COALESCE(ex.customer_id, ex.vendor_id) AS party_id,
+                       COALESCE(c.display_name, v.display_name, 'General') AS party_name,
+                       ex.payment_mode, ex.invoice_no, ex.amount AS signed_amount,
+                       CASE WHEN ex.amount > 0 THEN ex.amount ELSE 0 END AS expense_amount,
+                       CASE WHEN ex.amount < 0 THEN ABS(ex.amount) ELSE 0 END AS savings_amount
+                FROM expenses ex
+                JOIN expense_accounts ea ON ea.expense_account_id = ex.expense_account_id
+                LEFT JOIN customers c ON c.customer_id = ex.customer_id
+                LEFT JOIN vendors v ON v.vendor_id = ex.vendor_id
+                WHERE ex.comp_id = :companyId
+                  AND ex.is_active = true
+                  AND ex.expense_date BETWEEN CAST(:startDate AS date) AND CAST(:endDate AS date)
+                """);
+        if (customerId != null) sql.append(" AND ex.customer_id = :customerId");
+        if (vendorId != null) sql.append(" AND ex.vendor_id = :vendorId");
+        if (accountId != null) sql.append(" AND ea.expense_account_id = :accountId");
+        if (accountType != null && !accountType.isBlank()) sql.append(" AND LOWER(ea.account_type) = LOWER(:accountType)");
+        sql.append(" ORDER BY ex.expense_date DESC, ex.expense_id DESC");
+
+        Query q = em.createNativeQuery(sql.toString());
+        q.setParameter("companyId", companyId);
+        q.setParameter("startDate", startDate);
+        q.setParameter("endDate", endDate);
+        if (customerId != null) q.setParameter("customerId", customerId);
+        if (vendorId != null) q.setParameter("vendorId", vendorId);
+        if (accountId != null) q.setParameter("accountId", accountId);
+        if (accountType != null && !accountType.isBlank()) q.setParameter("accountType", accountType.trim());
+        return q.getResultList();
+    }
 }

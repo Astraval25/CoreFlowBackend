@@ -18,10 +18,13 @@ import com.astraval.coreflow.main_modules.analytics.dto.CashFlowDto;
 import com.astraval.coreflow.main_modules.analytics.dto.DashboardKpiDto;
 import com.astraval.coreflow.main_modules.analytics.dto.EmployeeAnalyticsOverviewDto;
 import com.astraval.coreflow.main_modules.analytics.dto.EmployeeDailyAnalyticsDto;
+import com.astraval.coreflow.main_modules.analytics.dto.ExpenseAnalyticsReportDto;
 import com.astraval.coreflow.main_modules.analytics.dto.ItemFrequencyDto;
+import com.astraval.coreflow.main_modules.analytics.dto.LeaveAnalyticsReportDto;
 import com.astraval.coreflow.main_modules.analytics.dto.MonthlyTrendDto;
 import com.astraval.coreflow.main_modules.analytics.dto.OrderHistoryDto;
 import com.astraval.coreflow.main_modules.analytics.dto.PartyOrderPaymentTrendDto;
+import com.astraval.coreflow.main_modules.analytics.dto.PartyItemReportDto;
 import com.astraval.coreflow.main_modules.analytics.dto.PaymentHistoryDto;
 import com.astraval.coreflow.main_modules.analytics.dto.OrderFrequencyDto;
 import com.astraval.coreflow.main_modules.analytics.dto.PaymentFrequencyDto;
@@ -32,7 +35,10 @@ import com.astraval.coreflow.main_modules.analytics.dto.RunningAmountDto;
 import com.astraval.coreflow.main_modules.analytics.dto.SalesPurchaseByItemDto;
 import com.astraval.coreflow.main_modules.analytics.dto.SalesPurchaseByPartyDto;
 import com.astraval.coreflow.main_modules.analytics.dto.SalesPurchaseSummaryDto;
+import com.astraval.coreflow.main_modules.analytics.dto.SalaryAnalyticsReportDto;
 import com.astraval.coreflow.main_modules.analytics.dto.TopItemDto;
+import com.astraval.coreflow.main_modules.analytics.dto.WorkItemAnalyticsReportDto;
+import com.astraval.coreflow.main_modules.analytics.dto.WorkLogAnalyticsReportDto;
 import com.astraval.coreflow.main_modules.analytics.service.AnalyticsService;
 
 @RestController
@@ -439,5 +445,101 @@ public class AnalyticsController {
                         paymentType,
                         statuses),
                 "Payment history retrieved");
+    }
+
+    @GetMapping("/{companyId}/analytics/reports/sales/customer-items")
+    public ApiResponse<List<PartyItemReportDto>> customerItemSalesReport(
+            @PathVariable Long companyId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) Long customerId,
+            @RequestParam(required = false) Long itemId) {
+        return ApiResponseFactory.ok(
+                analyticsService.getCustomerItemSalesReport(
+                        companyId, defaultStart(startDate), defaultEnd(endDate), customerId, itemId),
+                "Customer item sales report retrieved");
+    }
+
+    @GetMapping("/{companyId}/analytics/reports/purchase/vendor-items")
+    public ApiResponse<List<PartyItemReportDto>> vendorItemPurchaseReport(
+            @PathVariable Long companyId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) Long vendorId,
+            @RequestParam(required = false) Long itemId) {
+        return ApiResponseFactory.ok(
+                analyticsService.getVendorItemPurchaseReport(
+                        companyId, defaultStart(startDate), defaultEnd(endDate), vendorId, itemId),
+                "Vendor item purchase report retrieved");
+    }
+
+    @GetMapping("/{companyId}/analytics/reports/employees/salary")
+    public ApiResponse<List<SalaryAnalyticsReportDto>> salaryReport(
+            @PathVariable Long companyId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) Long employeeId,
+            @RequestParam(required = false) String status) {
+        return ApiResponseFactory.ok(
+                analyticsService.getSalaryReport(
+                        companyId, defaultStart(startDate), defaultEnd(endDate), employeeId, status),
+                "Salary report retrieved");
+    }
+
+    @GetMapping("/{companyId}/analytics/reports/employees/leaves")
+    public ApiResponse<List<LeaveAnalyticsReportDto>> leaveReport(
+            @PathVariable Long companyId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) Long employeeId,
+            @RequestParam(required = false) String status) {
+        return ApiResponseFactory.ok(
+                analyticsService.getLeaveReport(
+                        companyId, defaultStart(startDate), defaultEnd(endDate), employeeId, status),
+                "Leave report retrieved");
+    }
+
+    @GetMapping("/{companyId}/analytics/reports/employees/work-items")
+    public ApiResponse<List<WorkItemAnalyticsReportDto>> workItemReport(
+            @PathVariable Long companyId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) Long employeeId,
+            @RequestParam(required = false) Long workDefinitionId,
+            @RequestParam(required = false) String status) {
+        return ApiResponseFactory.ok(
+                analyticsService.getWorkItemReport(
+                        companyId, defaultStart(startDate), defaultEnd(endDate), employeeId, workDefinitionId, status),
+                "Work item report retrieved");
+    }
+
+    @GetMapping("/{companyId}/analytics/reports/employees/work-logs")
+    public ApiResponse<List<WorkLogAnalyticsReportDto>> workLogReport(
+            @PathVariable Long companyId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) Long employeeId,
+            @RequestParam(required = false) Long workDefinitionId,
+            @RequestParam(required = false) String status) {
+        return ApiResponseFactory.ok(
+                analyticsService.getWorkLogReport(
+                        companyId, defaultStart(startDate), defaultEnd(endDate), employeeId, workDefinitionId, status),
+                "Work log report retrieved");
+    }
+
+    @GetMapping("/{companyId}/analytics/reports/expenses")
+    public ApiResponse<List<ExpenseAnalyticsReportDto>> expenseReport(
+            @PathVariable Long companyId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) Long customerId,
+            @RequestParam(required = false) Long vendorId,
+            @RequestParam(required = false) Long accountId,
+            @RequestParam(required = false) String accountType) {
+        return ApiResponseFactory.ok(
+                analyticsService.getExpenseReport(
+                        companyId, defaultStart(startDate), defaultEnd(endDate),
+                        customerId, vendorId, accountId, accountType),
+                "Expense and savings report retrieved");
     }
 }

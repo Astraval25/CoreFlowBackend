@@ -125,13 +125,14 @@ public class ExpenseService {
 
         expense.setExpenseDate(request.getExpenseDate());
         expense.setPaymentMode(normalizeRequired(request.getPaymentMode(), "Payment mode is required"));
-        expense.setAmount(request.getAmount());
+        BigDecimal signedAmount = ExpenseAmountPolicy.normalize(account.getAccountType(), request.getAmount());
+        expense.setAmount(signedAmount);
         expense.setExpenseAccount(account);
         expense.setInvoiceNo(normalizeOptional(request.getInvoiceNo()));
         expense.setVendor(vendor);
         expense.setCustomer(customer);
         expense.setRemark(normalizeOptional(request.getRemark()));
-        expense.setSalaryPeriod(resolveSalaryPeriod(companyId, request.getSalaryPeriodId(), request.getAmount()));
+        expense.setSalaryPeriod(resolveSalaryPeriod(companyId, request.getSalaryPeriodId(), signedAmount));
     }
 
     private Expense getExpenseEntity(Long companyId, Long expenseId) {

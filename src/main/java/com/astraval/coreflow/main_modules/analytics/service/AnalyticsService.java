@@ -16,12 +16,15 @@ import com.astraval.coreflow.main_modules.analytics.dto.CashFlowDto;
 import com.astraval.coreflow.main_modules.analytics.dto.DashboardKpiDto;
 import com.astraval.coreflow.main_modules.analytics.dto.EmployeeAnalyticsOverviewDto;
 import com.astraval.coreflow.main_modules.analytics.dto.EmployeeDailyAnalyticsDto;
+import com.astraval.coreflow.main_modules.analytics.dto.ExpenseAnalyticsReportDto;
 import com.astraval.coreflow.main_modules.analytics.dto.ItemFrequencyDto;
+import com.astraval.coreflow.main_modules.analytics.dto.LeaveAnalyticsReportDto;
 import com.astraval.coreflow.main_modules.analytics.dto.MonthlyTrendDto;
 import com.astraval.coreflow.main_modules.analytics.dto.OrderHistoryDto;
 import com.astraval.coreflow.main_modules.analytics.dto.PaymentHistoryDto;
 import com.astraval.coreflow.main_modules.analytics.dto.OrderFrequencyDto;
 import com.astraval.coreflow.main_modules.analytics.dto.PartyOrderPaymentTrendDto;
+import com.astraval.coreflow.main_modules.analytics.dto.PartyItemReportDto;
 import com.astraval.coreflow.main_modules.analytics.dto.PaymentFrequencyDto;
 import com.astraval.coreflow.main_modules.analytics.dto.PaymentModeDistributionDto;
 import com.astraval.coreflow.main_modules.analytics.dto.ProfitByItemDto;
@@ -30,7 +33,10 @@ import com.astraval.coreflow.main_modules.analytics.dto.RunningAmountDto;
 import com.astraval.coreflow.main_modules.analytics.dto.SalesPurchaseByItemDto;
 import com.astraval.coreflow.main_modules.analytics.dto.SalesPurchaseByPartyDto;
 import com.astraval.coreflow.main_modules.analytics.dto.SalesPurchaseSummaryDto;
+import com.astraval.coreflow.main_modules.analytics.dto.SalaryAnalyticsReportDto;
 import com.astraval.coreflow.main_modules.analytics.dto.TopItemDto;
+import com.astraval.coreflow.main_modules.analytics.dto.WorkItemAnalyticsReportDto;
+import com.astraval.coreflow.main_modules.analytics.dto.WorkLogAnalyticsReportDto;
 import com.astraval.coreflow.main_modules.analytics.repo.AnalyticsRepository;
 
 @Service
@@ -499,6 +505,106 @@ public class AnalyticsService {
                 (String) r[6],
                 toDouble(r[7])
         )).toList();
+    }
+
+    public List<PartyItemReportDto> getCustomerItemSalesReport(
+            Long companyId, LocalDate startDate, LocalDate endDate, Long customerId, Long itemId) {
+        validateDateRange(startDate, endDate);
+        return analyticsRepository.customerItemSalesReport(
+                        companyId, toStartOfDay(startDate), toEndOfDay(endDate), customerId, itemId)
+                .stream()
+                .map(r -> new PartyItemReportDto(
+                        toLong(r[0]), (String) r[1], toLong(r[2]), (String) r[3],
+                        toDouble(r[4]), toDouble(r[5]), toLong(r[6])))
+                .toList();
+    }
+
+    public List<PartyItemReportDto> getVendorItemPurchaseReport(
+            Long companyId, LocalDate startDate, LocalDate endDate, Long vendorId, Long itemId) {
+        validateDateRange(startDate, endDate);
+        return analyticsRepository.vendorItemPurchaseReport(
+                        companyId, toStartOfDay(startDate), toEndOfDay(endDate), vendorId, itemId)
+                .stream()
+                .map(r -> new PartyItemReportDto(
+                        toLong(r[0]), (String) r[1], toLong(r[2]), (String) r[3],
+                        toDouble(r[4]), toDouble(r[5]), toLong(r[6])))
+                .toList();
+    }
+
+    public List<SalaryAnalyticsReportDto> getSalaryReport(
+            Long companyId, LocalDate startDate, LocalDate endDate, Long employeeId, String status) {
+        validateDateRange(startDate, endDate);
+        return analyticsRepository.salaryReport(
+                        companyId, toStartOfDay(startDate), toEndOfDay(endDate), employeeId, status)
+                .stream()
+                .map(r -> new SalaryAnalyticsReportDto(
+                        toLong(r[0]), toLong(r[1]), (String) r[2], (String) r[3],
+                        (String) r[4], (String) r[5], (String) r[6], (String) r[7],
+                        toDouble(r[8]), toDouble(r[9]), toDouble(r[10]), toDouble(r[11]),
+                        toDouble(r[12]), (String) r[13]))
+                .toList();
+    }
+
+    public List<LeaveAnalyticsReportDto> getLeaveReport(
+            Long companyId, LocalDate startDate, LocalDate endDate, Long employeeId, String status) {
+        validateDateRange(startDate, endDate);
+        return analyticsRepository.leaveReport(
+                        companyId, toStartOfDay(startDate), toEndOfDay(endDate), employeeId, status)
+                .stream()
+                .map(r -> new LeaveAnalyticsReportDto(
+                        toLong(r[0]), (String) r[1], (String) r[2], (String) r[3],
+                        (String) r[4], (String) r[5], toLong(r[6]), toDouble(r[7])))
+                .toList();
+    }
+
+    public List<WorkItemAnalyticsReportDto> getWorkItemReport(
+            Long companyId, LocalDate startDate, LocalDate endDate,
+            Long employeeId, Long workDefinitionId, String status) {
+        validateDateRange(startDate, endDate);
+        return analyticsRepository.workItemReport(
+                        companyId, toStartOfDay(startDate), toEndOfDay(endDate),
+                        employeeId, workDefinitionId, status)
+                .stream()
+                .map(r -> new WorkItemAnalyticsReportDto(
+                        toLong(r[0]), (String) r[1], (String) r[2], (String) r[3],
+                        toLong(r[4]), toDouble(r[5]), toDouble(r[6]), toLong(r[7])))
+                .toList();
+    }
+
+    public List<WorkLogAnalyticsReportDto> getWorkLogReport(
+            Long companyId, LocalDate startDate, LocalDate endDate,
+            Long employeeId, Long workDefinitionId, String status) {
+        validateDateRange(startDate, endDate);
+        return analyticsRepository.workLogReport(
+                        companyId, toStartOfDay(startDate), toEndOfDay(endDate),
+                        employeeId, workDefinitionId, status)
+                .stream()
+                .map(r -> new WorkLogAnalyticsReportDto(
+                        toLong(r[0]), (String) r[1], toLong(r[2]), (String) r[3], (String) r[4],
+                        toLong(r[5]), (String) r[6], (String) r[7], (String) r[8],
+                        toDouble(r[9]), toDouble(r[10]), toDouble(r[11]), (String) r[12]))
+                .toList();
+    }
+
+    public List<ExpenseAnalyticsReportDto> getExpenseReport(
+            Long companyId, LocalDate startDate, LocalDate endDate,
+            Long customerId, Long vendorId, Long accountId, String accountType) {
+        validateDateRange(startDate, endDate);
+        return analyticsRepository.expenseReport(
+                        companyId, toStartOfDay(startDate), toEndOfDay(endDate),
+                        customerId, vendorId, accountId, accountType)
+                .stream()
+                .map(r -> new ExpenseAnalyticsReportDto(
+                        toLong(r[0]), (String) r[1], toLong(r[2]), (String) r[3], (String) r[4],
+                        (String) r[5], r[6] == null ? null : toLong(r[6]), (String) r[7],
+                        (String) r[8], (String) r[9], toDouble(r[10]), toDouble(r[11]), toDouble(r[12])))
+                .toList();
+    }
+
+    private void validateDateRange(LocalDate startDate, LocalDate endDate) {
+        if (startDate.isAfter(endDate)) {
+            throw new IllegalArgumentException("startDate must be before or equal to endDate");
+        }
     }
 
     private Double toDouble(Object val) {
