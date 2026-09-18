@@ -515,7 +515,7 @@ public class AnalyticsService {
                 .stream()
                 .map(r -> new PartyItemReportDto(
                         toLong(r[0]), (String) r[1], toLong(r[2]), (String) r[3],
-                        toDouble(r[4]), toDouble(r[5]), toLong(r[6])))
+                        toDouble(r[4]), toDouble(r[5]), toLong(r[6]), toDouble(r[7])))
                 .toList();
     }
 
@@ -527,7 +527,7 @@ public class AnalyticsService {
                 .stream()
                 .map(r -> new PartyItemReportDto(
                         toLong(r[0]), (String) r[1], toLong(r[2]), (String) r[3],
-                        toDouble(r[4]), toDouble(r[5]), toLong(r[6])))
+                        toDouble(r[4]), toDouble(r[5]), toLong(r[6]), toDouble(r[7])))
                 .toList();
     }
 

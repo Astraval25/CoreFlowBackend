@@ -7,5 +7,6 @@ public record PartyItemReportDto(
         String itemName,
         Double totalQuantity,
         Double totalAmount,
-        Long orderCount) {
+        Long orderCount,
+        Double rate) {
 }

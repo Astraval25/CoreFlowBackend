@@ -1210,7 +1210,8 @@ public class AnalyticsRepository {
                 SELECT c.customer_id, c.display_name, i.item_id, i.item_name,
                        COALESCE(SUM(oid.quantity), 0) AS total_quantity,
                        COALESCE(SUM(oid.item_total), 0) AS total_amount,
-                       COUNT(DISTINCT od.order_id) AS order_count
+                       COUNT(DISTINCT od.order_id) AS order_count,
+                       COALESCE(oid.updated_price, oid.base_price, 0) AS rate
                 FROM order_item_details oid
                 JOIN items i ON i.item_id = oid.item_id
                 JOIN order_details od ON od.order_id = oid.order_id
@@ -1222,7 +1223,7 @@ public class AnalyticsRepository {
                 """);
         if (customerId != null) sql.append(" AND c.customer_id = :customerId");
         if (itemId != null) sql.append(" AND i.item_id = :itemId");
-        sql.append(" GROUP BY c.customer_id, c.display_name, i.item_id, i.item_name");
+        sql.append(" GROUP BY c.customer_id, c.display_name, i.item_id, i.item_name, COALESCE(oid.updated_price, oid.base_price, 0)");
         sql.append(" ORDER BY c.display_name, total_amount DESC");
 
         Query q = em.createNativeQuery(sql.toString());
@@ -1244,7 +1245,8 @@ public class AnalyticsRepository {
                 SELECT v.vendor_id, v.display_name, i.item_id, i.item_name,
                        COALESCE(SUM(oid.quantity), 0) AS total_quantity,
                        COALESCE(SUM(oid.item_total), 0) AS total_amount,
-                       COUNT(DISTINCT od.order_id) AS order_count
+                       COUNT(DISTINCT od.order_id) AS order_count,
+                       COALESCE(oid.updated_price, oid.base_price, 0) AS rate
                 FROM order_item_details oid
                 JOIN items i ON i.item_id = oid.item_id
                 JOIN order_details od ON od.order_id = oid.order_id
@@ -1256,7 +1258,7 @@ public class AnalyticsRepository {
                 """);
         if (vendorId != null) sql.append(" AND v.vendor_id = :vendorId");
         if (itemId != null) sql.append(" AND i.item_id = :itemId");
-        sql.append(" GROUP BY v.vendor_id, v.display_name, i.item_id, i.item_name");
+        sql.append(" GROUP BY v.vendor_id, v.display_name, i.item_id, i.item_name, COALESCE(oid.updated_price, oid.base_price, 0)");
         sql.append(" ORDER BY v.display_name, total_amount DESC");
 
         Query q = em.createNativeQuery(sql.toString());
